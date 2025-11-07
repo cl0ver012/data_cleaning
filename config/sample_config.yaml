@@ -1,0 +1,280 @@
+# Sample Configuration File for Breached Data Standardization Engine
+# Copy this file and modify as needed for your specific dataset
+
+# ==============================================================================
+# INPUT SETTINGS
+# ==============================================================================
+input:
+  # Character encoding of input files (UTF-8 recommended for international data)
+  encoding: utf-8
+  
+  # Expected number of columns after normalization
+  # This should match your target schema
+  expected_columns: 13
+  
+  # Buffer size for reading (lines to read at once)
+  # Higher = faster but more memory
+  read_buffer_size: 10000
+
+# ==============================================================================
+# PARSING SETTINGS
+# ==============================================================================
+parsing:
+  # Position (0-indexed) where timestamp should appear in final output
+  timestamp_position: 9
+  
+  # Regex pattern to identify the date+hour portion of timestamp
+  # Default matches: "5/6/2018 12" or "12/25/2020 3"
+  timestamp_pattern: '\d{1,2}/\d{1,2}/\d{4}\s+\d{1,2}'
+  
+  # Sentinel date that should be treated as NULL/missing
+  # Common in .NET applications
+  sentinel_date: '1/1/0001'
+  
+  # Alternative sentinel dates (list)
+  sentinel_dates:
+    - '1/1/0001'
+    - '01/01/0001'
+    - '1/1/1900'
+  
+  # Field positions that may contain embedded commas (0-indexed)
+  # Typically location fields (city, location, work)
+  comma_fields:
+    - 5  # city
+    - 6  # location
+    - 8  # work_bio
+  
+  # Maximum number of extra fields to merge (safety limit)
+  max_merge_fields: 10
+
+# ==============================================================================
+# VALIDATION SETTINGS
+# ==============================================================================
+validation:
+  # Require at least one ID field (facebook_id or phone_id)
+  require_id: true
+  
+  # Minimum number of non-empty fields for a record to be valid
+  # Helps filter out mostly-empty junk records
+  min_non_empty_fields: 3
+  
+  # Require specific fields to be non-empty
+  required_fields:
+    - facebook_id  # At least one of these
+    - phone_id     # must be present
+  
+  # Maximum field length (characters) - helps detect corrupted data
+  max_field_length: 1000
+  
+  # Validate timestamp format
+  validate_timestamp: true
+  
+  # Allow records with invalid timestamps (set to null)
+  allow_invalid_timestamp: true
+
+# ==============================================================================
+# NORMALIZATION SETTINGS
+# ==============================================================================
+normalization:
+  # Timestamp output format
+  timestamp_format: 'iso8601'  # Options: iso8601, unix, original
+  
+  # Timezone for timestamp conversion (if needed)
+  # timezone: 'UTC'
+  
+  # Gender normalization mapping
+  gender_mapping:
+    male: 'male'
+    Male: 'male'
+    MALE: 'male'
+    M: 'male'
+    female: 'female'
+    Female: 'female'
+    FEMALE: 'female'
+    F: 'female'
+  
+  # Relationship status normalization
+  relationship_mapping:
+    'Single': 'single'
+    'Married': 'married'
+    'Divorced': 'divorced'
+    'Separated': 'separated'
+    'In a relationship': 'in_a_relationship'
+    'In a civil union': 'civil_union'
+    'Engaged': 'engaged'
+    'Widowed': 'widowed'
+    'It\'s complicated': 'complicated'
+  
+  # Text field cleaning
+  text_cleaning:
+    strip_whitespace: true
+    remove_control_chars: true
+    normalize_unicode: false  # Keep original unicode characters
+    max_length: 500
+
+# ==============================================================================
+# ELASTICSEARCH SCHEMA MAPPING
+# ==============================================================================
+# Maps input field positions/names to Elasticsearch field names
+field_mapping:
+  # Format: input_field: elasticsearch_field
+  phone_id: phone_number
+  facebook_id: id
+  first_name: first_name
+  last_name: last_name
+  gender: gender
+  city: current_city
+  location: location
+  relationship: relationship_status
+  work_bio: work
+  last_updated: last_updated
+  unknown_field_1: metadata_1
+  unknown_field_2: metadata_2
+  birthday: date_of_birth
+
+# Elasticsearch field type hints (for future direct integration)
+field_types:
+  id: keyword
+  phone_number: keyword
+  first_name: text
+  last_name: text
+  gender: keyword
+  current_city: text
+  location: text
+  relationship_status: keyword
+  work: text
+  last_updated: date
+  date_of_birth: date
+  metadata_1: text
+  metadata_2: text
+
+# ==============================================================================
+# OUTPUT SETTINGS
+# ==============================================================================
+output:
+  # Directory for all output files
+  output_dir: 'output'
+  
+  # Valid records output (Elasticsearch-ready)
+  valid_records:
+    filename: 'valid.ndjson'
+    format: 'ndjson'  # Options: ndjson, json, csv
+    encoding: utf-8
+    buffer_size: 1000  # Number of records to buffer before writing
+  
+  # Rejected records output (for manual review)
+  rejected_records:
+    filename: 'rejected.csv'
+    format: 'csv'
+    encoding: utf-8
+    include_line_number: true
+    include_error_reason: true
+    include_original_data: true
+  
+  # Processing log
+  log_file:
+    filename: 'processing.log'
+    level: 'INFO'  # Options: DEBUG, INFO, WARNING, ERROR
+    include_timestamp: true
+    include_statistics: true
+  
+  # Summary report
+  summary_report:
+    filename: 'summary.txt'
+    include_error_breakdown: true
+    include_field_statistics: true
+
+# ==============================================================================
+# PERFORMANCE SETTINGS
+# ==============================================================================
+performance:
+  # Enable multiprocessing (for very large files)
+  multiprocessing: false
+  
+  # Number of worker processes (if multiprocessing enabled)
+  num_workers: 4
+  
+  # Chunk size for multiprocessing (lines per chunk)
+  chunk_size: 10000
+  
+  # Progress reporting interval (lines)
+  progress_interval: 10000
+  
+  # Memory limit warning threshold (MB)
+  memory_warning_threshold: 800
+
+# ==============================================================================
+# DEBUGGING & DEVELOPMENT
+# ==============================================================================
+debug:
+  # Enable verbose logging
+  verbose: false
+  
+  # Dry run mode (parse only, no output files)
+  dry_run: false
+  
+  # Sample mode (process only first N lines)
+  sample_size: 0  # 0 = process all lines
+  
+  # Debug specific line numbers
+  debug_lines: []
+  
+  # Save intermediate parsing stages for debugging
+  save_intermediate_stages: false
+  
+  # Profile performance
+  profile: false
+
+# ==============================================================================
+# ERROR HANDLING
+# ==============================================================================
+error_handling:
+  # Continue processing on errors (vs. abort)
+  continue_on_error: true
+  
+  # Maximum consecutive errors before aborting
+  max_consecutive_errors: 100
+  
+  # Maximum total error rate before aborting (percentage)
+  max_error_rate: 50.0
+  
+  # Save error snapshots for debugging
+  save_error_snapshots: true
+  
+  # Maximum error snapshots to save
+  max_error_snapshots: 10
+
+# ==============================================================================
+# CUSTOM RULES (Advanced)
+# ==============================================================================
+custom_rules:
+  # Skip lines matching these patterns (regex)
+  skip_patterns:
+    # - '^#'  # Skip comment lines
+    # - '^$'  # Skip empty lines
+  
+  # Apply custom transformations
+  transformations: []
+  
+  # Custom validation functions (would be defined in code)
+  custom_validators: []
+
+# ==============================================================================
+# METADATA
+# ==============================================================================
+metadata:
+  # Configuration version
+  version: '1.0'
+  
+  # Dataset name/identifier
+  dataset_name: 'France01'
+  
+  # Processing date (auto-filled)
+  # processed_date: '2024-01-01'
+  
+  # Notes
+  notes: |
+    Configuration for French breached data
+    Expected structure: 13 columns
+    Known issues: embedded commas in location fields, malformed timestamps
+

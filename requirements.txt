@@ -1,0 +1,29 @@
+# Breached Data Standardization Engine - Python Dependencies
+
+# Core dependencies
+python-dateutil>=2.8.2    # Robust date parsing
+PyYAML>=6.0              # Configuration file parsing
+
+# Optional dependencies for enhanced functionality
+tqdm>=4.65.0             # Progress bars (optional but recommended)
+chardet>=5.0.0           # Character encoding detection
+
+# Development dependencies (for testing and quality assurance)
+pytest>=7.3.1            # Testing framework
+pytest-cov>=4.1.0        # Test coverage reporting
+black>=23.3.0            # Code formatting
+pylint>=2.17.4           # Code linting
+mypy>=1.3.0              # Type checking
+
+# Performance profiling (optional)
+memory-profiler>=0.61.0  # Memory usage profiling
+
+# Phase 2 dependencies (future)
+# elasticsearch>=8.8.0     # Direct Elasticsearch integration
+# flask>=2.3.2             # Web interface
+# pandas>=2.0.2            # Advanced data manipulation
+
+# Documentation
+# sphinx>=6.2.1            # Documentation generation
+# sphinx-rtd-theme>=1.2.0  # Read the Docs theme
+
